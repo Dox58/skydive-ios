@@ -1,0 +1,32 @@
+name: Build Skydive IPA
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install build tools
+        run: |
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen
+          command -v rg >/dev/null || brew install ripgrep
+          command -v rustup >/dev/null || brew install rustup
+          cp Config/Local.xcconfig.example Config/Local.xcconfig
+          printf '\nPROBE_BUNDLE_ID = com.example.skydive\nPROBE_TEAM = AAAAAAAAAA\n' >> Config/Local.xcconfig
+      - name: Build unsigned application
+        run: bash Scripts/build-macos.sh
+      - name: Upload unsigned IPA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Skydive-unsigned
+          path: .build/cell-use-demo-unsigned.ipa
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
